@@ -2,668 +2,955 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const url = require("url");
 
 const PORT = process.env.PORT || 3000;
-const HOST = process.env.HOST || "0.0.0.0";
 
+const PUBLIC = path.join(__dirname, "public");
 const DATA_DIR = path.join(__dirname, "data");
-const MEMBER_FILE = path.join(DATA_DIR, "members.json");
+
+const MEMBERS_FILE = path.join(DATA_DIR, "members.json");
 const ADMIN_FILE = path.join(DATA_DIR, "admin.json");
-const HISTORY_FILE = path.join(DATA_DIR, "history.json");
 
 if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
 }
 
-function readJSON(file, fallback) {
-  try {
-    return JSON.parse(fs.readFileSync(file, "utf8"));
-  } catch {
-    return fallback;
-  }
-}
-
-function writeJSON(file, data) {
-  fs.writeFileSync(file, JSON.stringify(data, null, 2), "utf8");
-}
-
-// สร้างไฟล์เริ่มต้น
-if (!fs.existsSync(MEMBER_FILE)) {
-  writeJSON(MEMBER_FILE, [
-    {
-      id: 1,
-      name: "สมาชิกตัวอย่าง 01",
-      score: 100
-    },
-    {
-      id: 2,
-      name: "สมาชิกตัวอย่าง 02",
-      score: 75
-    },
-    {
-      id: 3,
-      name: "สมาชิกตัวอย่าง 03",
-      score: 50
-    }
-  ]);
+if (!fs.existsSync(MEMBERS_FILE)) {
+  fs.writeFileSync(
+    MEMBERS_FILE,
+    JSON.stringify([], null, 2),
+    "utf8"
+  );
 }
 
 if (!fs.existsSync(ADMIN_FILE)) {
-  writeJSON(ADMIN_FILE, {
-    password: "ICEADMIN2026"
-  });
-}
-
-if (!fs.existsSync(HISTORY_FILE)) {
-  writeJSON(HISTORY_FILE, []);
+  fs.writeFileSync(
+    ADMIN_FILE,
+    JSON.stringify(
+      {
+        password: "ICEADMIN2026"
+      },
+      null,
+      2
+    ),
+    "utf8"
+  );
 }
 
 const sessions = new Map();
 
-function json(res, status, data) {
+
+/* =========================
+   HELPERS
+========================= */
+
+function readJSON(file) {
+  try {
+    return JSON.parse(
+      fs.readFileSync(file, "utf8")
+    );
+  } catch {
+    return [];
+  }
+}
+
+function writeJSON(file, data) {
+  fs.writeFileSync(
+    file,
+    JSON.stringify(data, null, 2),
+    "utf8"
+  );
+}
+
+function members() {
+  let data = readJSON(MEMBERS_FILE);
+
+  if (!Array.isArray(data)) {
+    data = [];
+  }
+
+  let changed = false;
+
+  data = data.map(m => {
+
+    if (!Array.isArray(m.history)) {
+      m.history = [];
+      changed = true;
+    }
+
+    if (typeof m.score !== "number") {
+      m.score = Number(m.score || 0);
+      changed = true;
+    }
+
+    return m;
+  });
+
+  if (changed) {
+    writeJSON(MEMBERS_FILE, data);
+  }
+
+  return data;
+}
+
+function sendJSON(res, status, data) {
+  const body = JSON.stringify(data);
+
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store"
   });
 
-  res.end(JSON.stringify(data));
+  res.end(body);
 }
 
-function getBody(req) {
+function sendText(res, status, text, type = "text/plain") {
+  res.writeHead(status, {
+    "Content-Type": type + "; charset=utf-8"
+  });
+
+  res.end(text);
+}
+
+function parseBody(req) {
   return new Promise((resolve, reject) => {
-    let data = "";
+
+    let body = "";
 
     req.on("data", chunk => {
-      data += chunk;
+      body += chunk;
 
-      if (data.length > 1000000) {
+      if (body.length > 1024 * 1024) {
+        reject(new Error("ข้อมูลใหญ่เกินไป"));
         req.destroy();
-        reject(new Error("Body too large"));
       }
     });
 
     req.on("end", () => {
+
+      if (!body) {
+        resolve({});
+        return;
+      }
+
       try {
-        resolve(data ? JSON.parse(data) : {});
+        resolve(JSON.parse(body));
       } catch {
-        reject(new Error("Invalid JSON"));
+        reject(new Error("JSON ไม่ถูกต้อง"));
       }
     });
+
+    req.on("error", reject);
   });
 }
 
-function getToken(req) {
+function makeId() {
+  return Date.now() + "-" + crypto.randomBytes(4).toString("hex");
+}
+
+function getCookie(req, name) {
+
   const cookie = req.headers.cookie || "";
-  const match = cookie.match(/sid=([^;]+)/);
-  return match ? match[1] : null;
+
+  const parts = cookie.split(";");
+
+  for (const part of parts) {
+
+    const [key, ...value] =
+      part.trim().split("=");
+
+    if (key === name) {
+      return decodeURIComponent(
+        value.join("=")
+      );
+    }
+  }
+
+  return null;
 }
 
 function isAdmin(req) {
-  const token = getToken(req);
 
-  if (!token) return false;
+  const token =
+    getCookie(req, "ice_admin");
 
-  const expire = sessions.get(token);
-
-  if (!expire) return false;
-
-  if (Date.now() > expire) {
-    sessions.delete(token);
+  if (!token) {
     return false;
   }
 
-  return true;
+  return sessions.has(token);
 }
 
-function serveFile(req, res) {
-  const url = new URL(req.url, "http://localhost");
 
-  let filename = url.pathname === "/"
-    ? "index.html"
-    : url.pathname.slice(1);
+/* =========================
+   SERVER
+========================= */
 
-  const publicDir = path.join(__dirname, "public");
-  const filePath = path.join(publicDir, filename);
+const server = http.createServer(
+  async (req, res) => {
 
-  if (!filePath.startsWith(publicDir)) {
-    return res.writeHead(403).end();
-  }
+    try {
 
-  fs.stat(filePath, (err, stat) => {
-    if (err || !stat.isFile()) {
-      return res.writeHead(404).end("Not found");
-    }
+      const parsed =
+        url.parse(req.url, true);
 
-    const ext = path.extname(filePath);
+      const pathname =
+        parsed.pathname;
 
-    const types = {
-      ".html": "text/html; charset=utf-8",
-      ".css": "text/css; charset=utf-8",
-      ".js": "application/javascript; charset=utf-8",
-      ".png": "image/png",
-      ".jpg": "image/jpeg",
-      ".jpeg": "image/jpeg",
-      ".webp": "image/webp"
-    };
+      const method =
+        req.method;
 
-    res.writeHead(200, {
-      "Content-Type": types[ext] || "application/octet-stream"
-    });
 
-    fs.createReadStream(filePath).pipe(res);
-  });
-}
+      /* =====================
+         API: GET MEMBERS
+      ===================== */
 
-const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, "http://localhost");
+      if (
+        method === "GET" &&
+        pathname === "/api/members"
+      ) {
 
-  try {
+        const data = members();
 
-    // =========================
-    // ดึงสมาชิกทั้งหมด
-    // =========================
-    if (
-      req.method === "GET" &&
-      url.pathname === "/api/members"
-    ) {
-      const members = readJSON(MEMBER_FILE, []);
-
-      members.sort((a, b) => b.score - a.score);
-
-      return json(res, 200, members);
-    }
-
-    // =========================
-    // Login Admin
-    // =========================
-    if (
-      req.method === "POST" &&
-      url.pathname === "/api/login"
-    ) {
-      const body = await getBody(req);
-
-      const admin = readJSON(ADMIN_FILE, {
-        password: "ICEADMIN2026"
-      });
-
-      if (String(body.password || "") !== String(admin.password)) {
-        return json(res, 401, {
-          error: "รหัสแอดมินไม่ถูกต้อง"
-        });
-      }
-
-      const sid = crypto.randomBytes(24).toString("hex");
-
-      sessions.set(
-        sid,
-        Date.now() + 24 * 60 * 60 * 1000
-      );
-
-      res.setHeader(
-        "Set-Cookie",
-        `sid=${sid}; HttpOnly; SameSite=Lax; Path=/; Max-Age=86400`
-      );
-
-      return json(res, 200, {
-        ok: true
-      });
-    }
-
-    // =========================
-    // Logout
-    // =========================
-    if (
-      req.method === "POST" &&
-      url.pathname === "/api/logout"
-    ) {
-      const token = getToken(req);
-
-      if (token) {
-        sessions.delete(token);
-      }
-
-      res.setHeader(
-        "Set-Cookie",
-        "sid=; HttpOnly; Path=/; Max-Age=0"
-      );
-
-      return json(res, 200, {
-        ok: true
-      });
-    }
-
-    // =========================
-    // ตรวจสอบ Admin
-    // =========================
-    if (
-      req.method === "GET" &&
-      url.pathname === "/api/me"
-    ) {
-      return json(res, 200, {
-        admin: isAdmin(req)
-      });
-    }
-
-    // =========================
-    // เพิ่มสมาชิก
-    // =========================
-    if (
-      req.method === "POST" &&
-      url.pathname === "/api/members"
-    ) {
-      if (!isAdmin(req)) {
-        return json(res, 401, {
-          error: "ต้องเป็นแอดมิน"
-        });
-      }
-
-      const body = await getBody(req);
-
-      const name = String(body.name || "").trim();
-
-      if (!name) {
-        return json(res, 400, {
-          error: "กรุณาใส่ชื่อสมาชิก"
-        });
-      }
-
-      let score = Number(body.score || 0);
-
-      score = Math.max(0, Math.min(100, score));
-
-      const members = readJSON(MEMBER_FILE, []);
-
-      members.push({
-        id: Date.now(),
-        name,
-        score
-      });
-
-      writeJSON(MEMBER_FILE, members);
-
-      return json(res, 200, {
-        ok: true
-      });
-    }
-
-    // ==================================================
-    // แก้ไขสมาชิก
-    // ==================================================
-    if (
-      req.method === "PATCH" &&
-      url.pathname.startsWith("/api/members/")
-    ) {
-      if (!isAdmin(req)) {
-        return json(res, 401, {
-          error: "ต้องเป็นแอดมิน"
-        });
-      }
-
-      const id = Number(
-        url.pathname.split("/").pop()
-      );
-
-      const body = await getBody(req);
-
-      const members = readJSON(MEMBER_FILE, []);
-
-      const member = members.find(
-        x => Number(x.id) === id
-      );
-
-      if (!member) {
-        return json(res, 404, {
-          error: "ไม่พบสมาชิก"
-        });
-      }
-
-      if (body.name !== undefined) {
-        member.name = String(body.name).trim();
-      }
-
-      if (body.score !== undefined) {
-        let newScore = Number(body.score);
-
-        newScore = Math.max(
-          0,
-          Math.min(100, newScore)
+        data.sort(
+          (a, b) =>
+            Number(b.score || 0) -
+            Number(a.score || 0)
         );
 
-        member.score = newScore;
+        return sendJSON(res, 200, data);
       }
 
-      writeJSON(MEMBER_FILE, members);
 
-      return json(res, 200, {
-        ok: true
-      });
-    }
+      /* =====================
+         API: GET HISTORY
+         ของสมาชิกคนเดียว
+      ===================== */
 
-    // ==================================================
-    // ลบสมาชิก
-    // ==================================================
-    if (
-      req.method === "DELETE" &&
-      url.pathname.startsWith("/api/members/")
-    ) {
-      if (!isAdmin(req)) {
-        return json(res, 401, {
-          error: "ต้องเป็นแอดมิน"
-        });
-      }
-
-      const id = Number(
-        url.pathname.split("/").pop()
-      );
-
-      const members = readJSON(MEMBER_FILE, []);
-
-      writeJSON(
-        MEMBER_FILE,
-        members.filter(
-          x => Number(x.id) !== id
+      if (
+        method === "GET" &&
+        pathname.startsWith(
+          "/api/history/"
         )
-      );
+      ) {
 
-      return json(res, 200, {
-        ok: true
-      });
-    }
+        const id =
+          decodeURIComponent(
+            pathname.replace(
+              "/api/history/",
+              ""
+            )
+          );
 
-    // ==================================================
-    // ⭐ หักคะแนน + บันทึกเหตุผล
-    // ==================================================
-    if (
-      req.method === "POST" &&
-      url.pathname === "/api/deduct"
-    ) {
-      if (!isAdmin(req)) {
-        return json(res, 401, {
-          error: "ต้องเป็นแอดมิน"
-        });
+        const data = members();
+
+        const member =
+          data.find(
+            m => String(m.id) === String(id)
+          );
+
+        if (!member) {
+          return sendJSON(
+            res,
+            404,
+            {
+              error: "ไม่พบสมาชิก"
+            }
+          );
+        }
+
+        const history =
+          Array.isArray(member.history)
+            ? member.history
+            : [];
+
+        return sendJSON(
+          res,
+          200,
+          history
+        );
       }
 
-      const body = await getBody(req);
 
-      const memberId = Number(body.memberId);
-      const amount = Number(body.amount);
-      const reason = String(
-        body.reason || ""
-      ).trim();
+      /* =====================
+         API: GET ALL HISTORY
+         ADMIN เท่านั้น
+      ===================== */
 
-      if (!memberId) {
-        return json(res, 400, {
-          error: "ไม่พบสมาชิก"
-        });
+      if (
+        method === "GET" &&
+        pathname === "/api/history"
+      ) {
+
+        if (!isAdmin(req)) {
+          return sendJSON(
+            res,
+            401,
+            {
+              error: "ไม่ได้รับอนุญาต"
+            }
+          );
+        }
+
+        const data = members();
+
+        let allHistory = [];
+
+        for (const m of data) {
+
+          const history =
+            Array.isArray(m.history)
+              ? m.history
+              : [];
+
+          for (const h of history) {
+
+            allHistory.push({
+              ...h,
+              memberId: m.id,
+              memberName: m.name
+            });
+
+          }
+        }
+
+        allHistory.sort(
+          (a, b) =>
+            new Date(b.date) -
+            new Date(a.date)
+        );
+
+        return sendJSON(
+          res,
+          200,
+          allHistory
+        );
       }
 
-      if (!amount || amount <= 0) {
-        return json(res, 400, {
-          error: "กรุณาระบุจำนวนคะแนนที่ต้องการหัก"
+
+      /* =====================
+         LOGIN
+      ===================== */
+
+      if (
+        method === "POST" &&
+        pathname === "/api/login"
+      ) {
+
+        const body =
+          await parseBody(req);
+
+        const admin =
+          readJSON(ADMIN_FILE);
+
+        if (
+          body.password !==
+          admin.password
+        ) {
+
+          return sendJSON(
+            res,
+            401,
+            {
+              error:
+                "รหัสแอดมินไม่ถูกต้อง"
+            }
+          );
+        }
+
+        const token =
+          crypto
+            .randomBytes(32)
+            .toString("hex");
+
+        sessions.set(
+          token,
+          {
+            created:
+              Date.now()
+          }
+        );
+
+        res.writeHead(200, {
+          "Content-Type":
+            "application/json; charset=utf-8",
+
+          "Set-Cookie":
+            `ice_admin=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax`
         });
+
+        return res.end(
+          JSON.stringify({
+            ok: true
+          })
+        );
       }
 
-      if (!reason) {
-        return json(res, 400, {
-          error: "กรุณาระบุเหตุผลการหักคะแนน"
+
+      /* =====================
+         LOGOUT
+      ===================== */
+
+      if (
+        method === "POST" &&
+        pathname === "/api/logout"
+      ) {
+
+        const token =
+          getCookie(req, "ice_admin");
+
+        if (token) {
+          sessions.delete(token);
+        }
+
+        res.writeHead(200, {
+          "Content-Type":
+            "application/json; charset=utf-8",
+
+          "Set-Cookie":
+            "ice_admin=; Path=/; Max-Age=0"
         });
+
+        return res.end(
+          JSON.stringify({
+            ok: true
+          })
+        );
       }
 
-      const members = readJSON(
-        MEMBER_FILE,
-        []
-      );
 
-      const member = members.find(
-        x => Number(x.id) === memberId
-      );
+      /* =====================
+         CHECK ADMIN
+      ===================== */
 
-      if (!member) {
-        return json(res, 404, {
-          error: "ไม่พบสมาชิก"
-        });
+      if (
+        method === "GET" &&
+        pathname === "/api/me"
+      ) {
+
+        return sendJSON(
+          res,
+          200,
+          {
+            admin: isAdmin(req)
+          }
+        );
       }
 
-      const oldScore = Number(member.score);
 
-      const actualDeduct = Math.min(
-        amount,
-        oldScore
-      );
+      /* =====================
+         ADD MEMBER
+      ===================== */
 
-      const newScore =
-        oldScore - actualDeduct;
+      if (
+        method === "POST" &&
+        pathname === "/api/members"
+      ) {
 
-      member.score = newScore;
+        if (!isAdmin(req)) {
+          return sendJSON(
+            res,
+            401,
+            {
+              error:
+                "ต้องเข้าสู่ระบบแอดมิน"
+            }
+          );
+        }
 
-      writeJSON(
-        MEMBER_FILE,
-        members
-      );
+        const body =
+          await parseBody(req);
 
-      // บันทึกประวัติ
-      const history = readJSON(
-        HISTORY_FILE,
-        []
-      );
+        const name =
+          String(
+            body.name || ""
+          ).trim();
 
-      history.unshift({
-        id: Date.now(),
-        memberId: member.id,
-        memberName: member.name,
-        amount: actualDeduct,
-        reason,
-        oldScore,
-        newScore,
-        date: new Date().toISOString()
-      });
+        let score =
+          Number(body.score || 0);
 
-      writeJSON(
-        HISTORY_FILE,
-        history
-      );
+        if (!name) {
+          return sendJSON(
+            res,
+            400,
+            {
+              error:
+                "กรุณาใส่ชื่อสมาชิก"
+            }
+          );
+        }
 
-      return json(res, 200, {
-        ok: true,
-        message: "หักคะแนนเรียบร้อย",
-        member,
-        history: history[0]
-      });
-    }
+        if (!Number.isFinite(score)) {
+          score = 0;
+        }
 
-    // ==================================================
-    // ⭐ เพิ่มคะแนน + บันทึกประวัติ
-    // ==================================================
-    if (
-      req.method === "POST" &&
-      url.pathname === "/api/add"
-    ) {
-      if (!isAdmin(req)) {
-        return json(res, 401, {
-          error: "ต้องเป็นแอดมิน"
-        });
+        score =
+          Math.max(
+            0,
+            Math.min(100, score)
+          );
+
+        const data = members();
+
+        const member = {
+
+          id: makeId(),
+
+          name,
+
+          score,
+
+          history: []
+
+        };
+
+        data.push(member);
+
+        writeJSON(
+          MEMBERS_FILE,
+          data
+        );
+
+        return sendJSON(
+          res,
+          200,
+          member
+        );
       }
 
-      const body = await getBody(req);
 
-      const memberId = Number(body.memberId);
-      const amount = Number(body.amount);
-      const reason = String(
-        body.reason || "เพิ่มคะแนน"
-      ).trim();
+      /* =====================
+         EDIT MEMBER / SCORE
+      ===================== */
 
-      if (!memberId) {
-        return json(res, 400, {
-          error: "ไม่พบสมาชิก"
-        });
+      if (
+        method === "PATCH" &&
+        pathname.startsWith(
+          "/api/members/"
+        )
+      ) {
+
+        if (!isAdmin(req)) {
+          return sendJSON(
+            res,
+            401,
+            {
+              error:
+                "ต้องเข้าสู่ระบบแอดมิน"
+            }
+          );
+        }
+
+        const id =
+          decodeURIComponent(
+            pathname.replace(
+              "/api/members/",
+              ""
+            )
+          );
+
+        const body =
+          await parseBody(req);
+
+        const data = members();
+
+        const index =
+          data.findIndex(
+            m =>
+              String(m.id) ===
+              String(id)
+          );
+
+        if (index === -1) {
+
+          return sendJSON(
+            res,
+            404,
+            {
+              error:
+                "ไม่พบสมาชิก"
+            }
+          );
+        }
+
+        const member =
+          data[index];
+
+        const oldScore =
+          Number(member.score || 0);
+
+        let newScore =
+          Number(
+            body.score
+          );
+
+        if (!Number.isFinite(newScore)) {
+          newScore = oldScore;
+        }
+
+        newScore =
+          Math.max(
+            0,
+            Math.min(100, newScore)
+          );
+
+        const reason =
+          String(
+            body.reason || ""
+          ).trim();
+
+        const name =
+          String(
+            body.name ||
+            member.name
+          ).trim();
+
+
+        /* =====================
+           SCORE CHANGED
+        ===================== */
+
+        if (
+          newScore !== oldScore
+        ) {
+
+          if (!reason) {
+
+            return sendJSON(
+              res,
+              400,
+              {
+                error:
+                  "กรุณาใส่เหตุผลการเปลี่ยนคะแนน"
+              }
+            );
+          }
+
+          const difference =
+            newScore -
+            oldScore;
+
+          const historyItem = {
+
+            id: makeId(),
+
+            type:
+              difference > 0
+                ? "add"
+                : "deduct",
+
+            amount:
+              Math.abs(
+                difference
+              ),
+
+            oldScore,
+
+            newScore,
+
+            reason,
+
+            date:
+              new Date()
+                .toISOString()
+
+          };
+
+          if (
+            !Array.isArray(
+              member.history
+            )
+          ) {
+            member.history = [];
+          }
+
+          member.history.unshift(
+            historyItem
+          );
+        }
+
+
+        member.name =
+          name || member.name;
+
+        member.score =
+          newScore;
+
+        data[index] =
+          member;
+
+        writeJSON(
+          MEMBERS_FILE,
+          data
+        );
+
+        return sendJSON(
+          res,
+          200,
+          member
+        );
       }
 
-      if (!amount || amount <= 0) {
-        return json(res, 400, {
-          error: "กรุณาระบุจำนวนคะแนน"
-        });
+
+      /* =====================
+         DELETE MEMBER
+      ===================== */
+
+      if (
+        method === "DELETE" &&
+        pathname.startsWith(
+          "/api/members/"
+        )
+      ) {
+
+        if (!isAdmin(req)) {
+          return sendJSON(
+            res,
+            401,
+            {
+              error:
+                "ต้องเข้าสู่ระบบแอดมิน"
+            }
+          );
+        }
+
+        const id =
+          decodeURIComponent(
+            pathname.replace(
+              "/api/members/",
+              ""
+            )
+          );
+
+        const data =
+          members();
+
+        const newData =
+          data.filter(
+            m =>
+              String(m.id) !==
+              String(id)
+          );
+
+        if (
+          newData.length ===
+          data.length
+        ) {
+
+          return sendJSON(
+            res,
+            404,
+            {
+              error:
+                "ไม่พบสมาชิก"
+            }
+          );
+        }
+
+        writeJSON(
+          MEMBERS_FILE,
+          newData
+        );
+
+        return sendJSON(
+          res,
+          200,
+          {
+            ok: true
+          }
+        );
       }
 
-      const members = readJSON(
-        MEMBER_FILE,
-        []
-      );
 
-      const member = members.find(
-        x => Number(x.id) === memberId
-      );
+      /* =====================
+         CHANGE ADMIN PASSWORD
+      ===================== */
 
-      if (!member) {
-        return json(res, 404, {
-          error: "ไม่พบสมาชิก"
-        });
+      if (
+        method === "POST" &&
+        pathname ===
+          "/api/admin/password"
+      ) {
+
+        if (!isAdmin(req)) {
+          return sendJSON(
+            res,
+            401,
+            {
+              error:
+                "ต้องเข้าสู่ระบบแอดมิน"
+            }
+          );
+        }
+
+        const body =
+          await parseBody(req);
+
+        const password =
+          String(
+            body.password || ""
+          );
+
+        if (
+          password.length < 6
+        ) {
+
+          return sendJSON(
+            res,
+            400,
+            {
+              error:
+                "รหัสผ่านต้องมีอย่างน้อย 6 ตัว"
+            }
+          );
+        }
+
+        writeJSON(
+          ADMIN_FILE,
+          {
+            password
+          }
+        );
+
+        return sendJSON(
+          res,
+          200,
+          {
+            ok: true
+          }
+        );
       }
 
-      const oldScore = Number(member.score);
 
-      const actualAdd = Math.min(
-        amount,
-        100 - oldScore
-      );
+      /* =====================
+         STATIC FILE
+      ===================== */
 
-      member.score =
-        oldScore + actualAdd;
+      let filePath;
 
-      writeJSON(
-        MEMBER_FILE,
-        members
-      );
+      if (
+        pathname === "/" ||
+        pathname === ""
+      ) {
+        filePath =
+          path.join(
+            PUBLIC,
+            "index.html"
+          );
+      } else {
 
-      const history = readJSON(
-        HISTORY_FILE,
-        []
-      );
+        const safePath =
+          pathname
+            .replace(
+              /^\/+/,
+              ""
+            )
+            .replace(
+              /\.\./g,
+              ""
+            );
 
-      history.unshift({
-        id: Date.now(),
-        memberId: member.id,
-        memberName: member.name,
-        amount: actualAdd,
-        reason,
-        oldScore,
-        newScore: member.score,
-        type: "add",
-        date: new Date().toISOString()
-      });
-
-      writeJSON(
-        HISTORY_FILE,
-        history
-      );
-
-      return json(res, 200, {
-        ok: true,
-        member
-      });
-    }
-
-    // ==================================================
-    // ⭐ ดูประวัติของสมาชิก
-    // ==================================================
-    if (
-      req.method === "GET" &&
-      url.pathname.startsWith(
-        "/api/history/"
-      )
-    ) {
-      const memberId = Number(
-        url.pathname.split("/").pop()
-      );
-
-      const history = readJSON(
-        HISTORY_FILE,
-        []
-      );
-
-      const result = history.filter(
-        x => Number(x.memberId) === memberId
-      );
-
-      return json(res, 200, result);
-    }
-
-    // ==================================================
-    // ดูประวัติทั้งหมด แอดมินเท่านั้น
-    // ==================================================
-    if (
-      req.method === "GET" &&
-      url.pathname === "/api/history"
-    ) {
-      if (!isAdmin(req)) {
-        return json(res, 401, {
-          error: "ต้องเป็นแอดมิน"
-        });
+        filePath =
+          path.join(
+            PUBLIC,
+            safePath
+          );
       }
 
-      return json(
+
+      if (
+        fs.existsSync(
+          filePath
+        ) &&
+        fs.statSync(
+          filePath
+        ).isFile()
+      ) {
+
+        const ext =
+          path.extname(
+            filePath
+          ).toLowerCase();
+
+        const types = {
+
+          ".html":
+            "text/html",
+
+          ".css":
+            "text/css",
+
+          ".js":
+            "application/javascript",
+
+          ".json":
+            "application/json",
+
+          ".png":
+            "image/png",
+
+          ".jpg":
+            "image/jpeg",
+
+          ".jpeg":
+            "image/jpeg",
+
+          ".svg":
+            "image/svg+xml",
+
+          ".ico":
+            "image/x-icon"
+
+        };
+
+        return sendText(
+          res,
+          200,
+          fs.readFileSync(
+            filePath
+          ),
+          types[ext] ||
+            "application/octet-stream"
+        );
+      }
+
+
+      return sendJSON(
         res,
-        200,
-        readJSON(HISTORY_FILE, [])
-      );
-    }
-
-    // ==================================================
-    // เปลี่ยนรหัสแอดมิน
-    // ==================================================
-    if (
-      req.method === "POST" &&
-      url.pathname === "/api/admin/password"
-    ) {
-      if (!isAdmin(req)) {
-        return json(res, 401, {
-          error: "ต้องเป็นแอดมิน"
-        });
-      }
-
-      const body = await getBody(req);
-
-      const password =
-        String(body.password || "");
-
-      if (password.length < 6) {
-        return json(res, 400, {
-          error:
-            "รหัสต้องมีอย่างน้อย 6 ตัว"
-        });
-      }
-
-      writeJSON(
-        ADMIN_FILE,
+        404,
         {
-          password
+          error:
+            "ไม่พบหน้าเว็บ"
         }
       );
 
-      return json(res, 200, {
-        ok: true
-      });
+    } catch (err) {
+
+      console.error(err);
+
+      return sendJSON(
+        res,
+        500,
+        {
+          error:
+            err.message ||
+            "Server error"
+        }
+      );
     }
-
-    // =========================
-    // หน้าเว็บ
-    // =========================
-    serveFile(req, res);
-
-  } catch (error) {
-    console.error(error);
-
-    return json(res, 500, {
-      error: "Server error"
-    });
   }
-});
+);
+
 
 server.listen(
   PORT,
-  HOST,
   () => {
+
     console.log(
-      `ICE CREAM GANG server running on port ${PORT}`
+      "ICE CREAM GANG server running on port " +
+      PORT
     );
+
   }
 );
