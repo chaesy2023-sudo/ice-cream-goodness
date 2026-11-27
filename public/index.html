@@ -1,13 +1,20 @@
-<!DOCTYPE html>
+```html
+<!doctype html>
 <html lang="th">
-
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 
-<title>ICE CREAM GANG</title>
+<title>ICE CREAM GANG — คะแนนความดี</title>
 
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;700;800&family=Prompt:wght@400;500;600;700&display=swap');
+
+:root{
+  --p:#ff1593;
+  --y:#ffd900;
+  --b:#08070a;
+}
 
 *{
   box-sizing:border-box;
@@ -15,315 +22,652 @@
 
 body{
   margin:0;
-  font-family:Arial, sans-serif;
-  background:#080808;
-  color:white;
+  background:#070609;
+  color:#fff;
+  font-family:Kanit,Prompt,sans-serif;
 }
 
-header{
-  padding:25px;
-  text-align:center;
-  background:linear-gradient(135deg,#ff1493,#ffd400);
-  color:#000;
+body:before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  background:
+    radial-gradient(circle at 50% 15%,#ff159340,transparent 35%),
+    radial-gradient(circle at 20% 80%,#ffd9001f,transparent 28%),
+    #070609;
 }
 
-header h1{
-  margin:0;
-  font-size:34px;
-  font-weight:900;
-}
-
-header p{
-  margin:8px 0 0;
-}
-
-.container{
-  max-width:1100px;
+.wrap{
+  width:min(1100px,92%);
   margin:auto;
-  padding:25px;
 }
 
-button{
-  border:0;
-  border-radius:10px;
-  padding:10px 16px;
+.top{
+  padding:20px 0;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.brand{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+
+.brand img{
+  width:58px;
+  filter:drop-shadow(0 0 14px #ff159399);
+}
+
+h1{
+  font-size:24px;
+  margin:0;
+}
+
+.sub,.note{
+  font:12px Prompt;
+  color:#aaa;
+}
+
+.admin{
+  border:1px solid var(--p);
+  background:#140b12;
+  color:#fff;
+  border-radius:99px;
+  padding:9px 15px;
   cursor:pointer;
-  font-weight:bold;
 }
 
-button:hover{
+.hero{
+  display:grid;
+  grid-template-columns:1fr 420px;
+  gap:30px;
+  align-items:center;
+  padding:35px 0;
+}
+
+.hero h2{
+  font-size:clamp(42px,7vw,78px);
+  line-height:.9;
+  margin:0;
+  text-shadow:
+    4px 4px #ff1593,
+    -3px -3px #000;
+}
+
+.hero h2 span{
+  color:var(--y);
+}
+
+.hero p{
+  color:#d5ccd5;
+  font:16px Prompt;
+}
+
+.logo{
+  width:100%;
+  filter:drop-shadow(0 0 30px #ff159355);
+}
+
+.box{
+  background:#120f14;
+  border:1px solid #3b2938;
+  border-radius:20px;
+  padding:20px;
+}
+
+.row{
+  display:flex;
+  gap:9px;
+}
+
+.input{
+  flex:1;
+  background:#08070a;
+  border:1px solid #473543;
+  color:#fff;
+  border-radius:11px;
+  padding:12px;
+  font:15px Prompt;
+}
+
+.btn{
+  border:0;
+  border-radius:11px;
+  padding:11px 17px;
+  font:700 15px Kanit;
+  cursor:pointer;
+}
+
+.btn:hover,
+.admin:hover{
   opacity:.85;
 }
 
-.login-box{
-  max-width:400px;
-  margin:40px auto;
-  background:#151515;
-  padding:25px;
-  border-radius:15px;
-  border:1px solid #333;
-}
-
-input,select,textarea{
-  width:100%;
-  padding:12px;
-  margin:7px 0;
-  border-radius:8px;
-  border:1px solid #444;
-  background:#222;
-  color:white;
-}
-
-textarea{
-  resize:vertical;
-  min-height:90px;
-}
-
-.primary{
-  background:#ff1493;
-  color:white;
+.pink{
+  background:var(--p);
+  color:#fff;
 }
 
 .yellow{
-  background:#ffd400;
-  color:black;
+  background:var(--y);
+  color:#111;
 }
 
-.red{
-  background:#ff3b3b;
-  color:white;
+.ghost{
+  background:#241923;
+  color:#fff;
+  border:1px solid #4b3545;
 }
 
-.green{
-  background:#20d46b;
-  color:black;
-}
-
-.card{
-  background:#141414;
-  border:1px solid #333;
-  border-radius:15px;
-  padding:20px;
-  margin-bottom:15px;
-}
-
-.member-grid{
+.stats{
   display:grid;
-  grid-template-columns:
-  repeat(auto-fit,minmax(250px,1fr));
-  gap:15px;
+  grid-template-columns:repeat(3,1fr);
+  gap:14px;
 }
 
-.member-name{
-  font-size:20px;
-  font-weight:bold;
+.stat{
+  background:#120f14;
+  border:1px solid #332536;
+  border-radius:16px;
+  padding:17px;
 }
 
-.score{
-  font-size:40px;
-  font-weight:900;
-  color:#ffd400;
-  margin:10px 0;
+.stat b{
+  display:block;
+  color:var(--y);
+  font-size:30px;
+}
+
+.stat span{
+  color:#aaa;
+  font:12px Prompt;
+}
+
+.section{
+  margin:32px 0;
+}
+
+.title{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.member{
+  display:grid;
+  grid-template-columns:48px 1fr auto;
+  gap:13px;
+  align-items:center;
+  background:#120f14;
+  border:1px solid #2f2430;
+  border-radius:15px;
+  padding:13px 16px;
+  margin:9px 0;
 }
 
 .rank{
-  color:#aaa;
+  width:38px;
+  height:38px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  background:#241d26;
+  font-weight:800;
 }
 
-.admin-panel{
-  display:none;
+.member:nth-child(1) .rank{
+  background:var(--y);
+  color:#111;
+}
+
+.name{
+  font-size:18px;
+  font-weight:700;
+}
+
+.score{
+  font-size:26px;
+  color:var(--p);
+  font-weight:800;
+}
+
+.result{
+  margin-top:12px;
+}
+
+.card{
+  border:1px solid var(--p);
+  border-radius:14px;
+  padding:15px;
+  background:#170d15;
+}
+
+.big{
+  font-size:42px;
+  color:var(--y);
+  font-weight:800;
 }
 
 .history{
-  margin-top:20px;
+  margin-top:15px;
+  border-top:1px solid #3a2837;
+  padding-top:12px;
 }
 
 .history-item{
-  background:#1d1d1d;
-  border-left:5px solid #ff1493;
-  padding:15px;
-  margin-bottom:10px;
+  background:#0e0b0f;
+  border:1px solid #30232e;
+  border-radius:11px;
+  padding:10px 12px;
+  margin:8px 0;
+}
+
+.down{
+  color:#ff759f;
+  font-weight:800;
+}
+
+.up{
+  color:#8cffb0;
+  font-weight:800;
+}
+
+.reason{
+  color:#ddd;
+  font:13px Prompt;
+  margin-top:3px;
+}
+
+.modal{
+  position:fixed;
+  inset:0;
+  background:#000c;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  z-index:100;
+}
+
+.modal.show{
+  display:flex;
+}
+
+.panel{
+  width:min(850px,100%);
+  max-height:90vh;
+  overflow:auto;
+  background:#100d12;
+  border:1px solid var(--p);
+  border-radius:20px;
+  padding:23px;
+}
+
+.close{
+  float:right;
+  background:none;
+  border:0;
+  color:#aaa;
+  font-size:25px;
+  cursor:pointer;
+}
+
+.adminrow{
+  display:grid;
+  grid-template-columns:1fr 120px 1.4fr auto;
+  gap:9px;
+  align-items:center;
+  background:#171218;
+  border:1px solid #302431;
+  padding:10px;
+  border-radius:12px;
+  margin:8px 0;
+}
+
+.adminrow input{
+  background:#09070a;
+  border:1px solid #3d2e3a;
+  color:#fff;
   border-radius:8px;
+  padding:8px;
+  width:100%;
 }
 
-.history-item.deduct{
-  border-left-color:#ff3b3b;
+.danger{
+  background:#3b131e;
+  color:#ff8ea0;
+  border:1px solid #6c2637;
 }
 
-.history-item.add{
-  border-left-color:#20d46b;
+.footer{
+  text-align:center;
+  color:#6d646e;
+  font:12px Prompt;
+  padding:40px;
 }
 
-.amount{
-  font-size:22px;
-  font-weight:bold;
+.empty{
+  text-align:center;
+  padding:25px;
+  color:#9d939e;
+  border:1px dashed #443344;
+  border-radius:15px;
 }
 
-.deduct-text{
-  color:#ff5555;
+.reasonbox{
+  margin:8px 0;
 }
 
-.add-text{
-  color:#20d46b;
+.reasonbox label{
+  display:block;
+  color:#aaa;
+  font:12px Prompt;
+  margin-bottom:5px;
+}
+
+.reasonbox input{
+  width:100%;
+  background:#09070a;
+  border:1px solid #3d2e3a;
+  color:#fff;
+  border-radius:8px;
+  padding:8px;
+  font:13px Prompt;
 }
 
 .small{
+  font:11px Prompt;
+  color:#8f858f;
+}
+
+.loading{
+  text-align:center;
   color:#aaa;
-  font-size:13px;
+  padding:15px;
 }
 
-.hidden{
-  display:none;
-}
+@media(max-width:760px){
 
-hr{
-  border:0;
-  border-top:1px solid #333;
-  margin:25px 0;
-}
+  .hero{
+    grid-template-columns:1fr;
+  }
 
+  .logo{
+    max-width:300px;
+    margin:auto;
+    display:block;
+  }
+
+  .stats{
+    grid-template-columns:1fr;
+  }
+
+  .row{
+    flex-direction:column;
+  }
+
+  .adminrow{
+    grid-template-columns:1fr;
+  }
+
+  .member{
+    grid-template-columns:40px 1fr auto;
+  }
+}
 </style>
 </head>
 
 <body>
 
-<header>
-  <h1>🍦 ICE CREAM GANG</h1>
-  <p>ระบบคะแนนความดีของแก๊ง</p>
+<div class="wrap">
+
+<header class="top">
+
+<div class="brand">
+
+<img src="logo.png">
+
+<div>
+<h1>ICE CREAM GANG</h1>
+
+<div class="sub">
+GOOD DEED SCORE SYSTEM • ONLINE SERVER
+</div>
+
+</div>
+</div>
+
+<button class="admin" onclick="openAdmin()">
+⚙ ADMIN
+</button>
+
 </header>
 
-<div class="container">
 
-<!-- ========================= -->
+<section class="hero">
+
+<div>
+
+<h2>
+คะแนนความดี<br>
+<span>ICE CREAM</span>
+</h2>
+
+<p>
+สมาชิกไม่ต้องสมัครและไม่ต้องล็อกอิน
+แค่ค้นหาชื่อก็เช็กคะแนนได้จากลิงก์เดียวกันทุกเครื่อง
+</p>
+
+
+<div class="box">
+
+<b>🔎 เช็กคะแนนของฉัน</b>
+
+<div class="row" style="margin-top:12px">
+
+<input
+id="q"
+class="input"
+placeholder="พิมพ์ชื่อสมาชิก..."
+>
+
+<button
+class="btn pink"
+onclick="search()">
+ค้นหา
+</button>
+
+</div>
+
+<div id="result" class="result"></div>
+
+</div>
+
+</div>
+
+
+<img
+class="logo"
+src="logo.png"
+>
+
+</section>
+
+
+<section class="stats">
+
+<div class="stat">
+<b id="count">0</b>
+<span>สมาชิกทั้งหมด</span>
+</div>
+
+<div class="stat">
+<b id="total">0</b>
+<span>คะแนนรวม</span>
+</div>
+
+<div class="stat">
+<b id="top">0</b>
+<span>คะแนนสูงสุด</span>
+</div>
+
+</section>
+
+
+<section class="section">
+
+<div class="title">
+
+<h3>
+🏆 อันดับสมาชิก
+</h3>
+
+<button
+class="btn ghost"
+onclick="loadMembers()">
+รีเฟรช
+</button>
+
+</div>
+
+<div id="list"></div>
+
+</section>
+
+
+<div class="footer">
+ICE CREAM GANG • ข้อมูลเก็บบนเซิร์ฟเวอร์
+</div>
+
+</div>
+
+
+<!-- ============================= -->
+<!-- ADMIN MODAL -->
+<!-- ============================= -->
+
+<div id="modal" class="modal">
+
+<div class="panel">
+
+<button
+class="close"
+onclick="closeAdmin()">
+×
+</button>
+
+<h2>
+⚙ แผงควบคุม ADMIN
+</h2>
+
+
 <!-- LOGIN -->
-<!-- ========================= -->
 
-<div id="loginBox" class="login-box">
+<div id="login">
 
-<h2>🔐 ADMIN LOGIN</h2>
+<div class="note">
+สมาชิกไม่ต้องเข้าสู่ระบบ • เฉพาะแอดมินเท่านั้น
+</div>
 
 <input
-  id="password"
-  type="password"
-  placeholder="รหัสแอดมิน"
+id="pw"
+type="password"
+class="input"
+style="width:100%;margin-top:10px"
+placeholder="รหัสแอดมิน"
 >
 
 <button
-  class="primary"
-  onclick="login()"
->
-เข้าสู่ระบบแอดมิน
+class="btn pink"
+style="margin-top:10px"
+onclick="login()">
+เข้าสู่แอดมิน
 </button>
-
-<p id="loginError"></p>
-
-</div>
-
-
-<!-- ========================= -->
-<!-- MEMBER PAGE -->
-<!-- ========================= -->
-
-<div id="memberPage">
-
-<h2>🏆 สมาชิก ICE CREAM GANG</h2>
 
 <div
-  id="memberList"
-  class="member-grid">
+class="note"
+style="margin-top:10px">
+รหัสเริ่มต้น: ICEADMIN2026
 </div>
 
 </div>
 
 
-<!-- ========================= -->
-<!-- ADMIN -->
-<!-- ========================= -->
+<!-- ADMIN PANEL -->
+
+<div id="admin" style="display:none">
+
+<div class="row">
+
+<input
+id="newName"
+class="input"
+placeholder="ชื่อสมาชิก"
+>
+
+<input
+id="newScore"
+class="input"
+type="number"
+value="0"
+min="0"
+max="100"
+>
+
+<button
+class="btn pink"
+onclick="add()">
+＋ เพิ่มสมาชิก
+</button>
+
+</div>
+
+
+<div style="margin:12px 0">
+
+<button
+class="btn ghost"
+onclick="changePw()">
+เปลี่ยนรหัสแอดมิน
+</button>
+
+<button
+class="btn ghost"
+onclick="logout()">
+ออกจากแอดมิน
+</button>
+
+</div>
+
+
+<div class="small">
+การเปลี่ยนคะแนนทุกครั้งต้องใส่เหตุผล
+ระบบจะเก็บประวัติไว้ให้ดูย้อนหลัง
+</div>
+
 
 <div
-  id="adminPanel"
-  class="admin-panel">
-
-<div class="card">
-
-<h2>👑 ADMIN PANEL</h2>
-
-<button
-  class="red"
-  onclick="logout()">
-ออกจากระบบ
-</button>
-
-<hr>
-
-<h3>เลือกสมาชิก</h3>
-
-<select id="memberSelect">
-<option value="">-- เลือกสมาชิก --</option>
-</select>
-
-<h3>คะแนนที่ต้องการหัก</h3>
-
-<input
-  id="deductAmount"
-  type="number"
-  min="1"
-  placeholder="เช่น 5"
->
-
-<h3>เหตุผลการหักคะแนน</h3>
-
-<textarea
-  id="deductReason"
-  placeholder="เช่น มาสาย / ทำผิดกฎ / ทะเลาะกับสมาชิก"
-></textarea>
-
-<button
-  class="red"
-  onclick="deductScore()">
-➖ หักคะแนน
-</button>
-
-<hr>
-
-<h3>เพิ่มคะแนน</h3>
-
-<input
-  id="addAmount"
-  type="number"
-  min="1"
-  placeholder="จำนวนคะแนน"
->
-
-<input
-  id="addReason"
-  placeholder="เหตุผล เช่น ทำความดี"
-/>
-
-<button
-  class="green"
-  onclick="addScore()">
-➕ เพิ่มคะแนน
-</button>
-
+id="adminList">
 </div>
 
 
-<!-- ========================= -->
-<!-- ADMIN HISTORY -->
-<!-- ========================= -->
+<hr style="border-color:#302431;margin:25px 0">
 
-<div class="card">
 
-<h2>📜 ประวัติคะแนน</h2>
+<h3>
+📜 ประวัติการเปลี่ยนคะแนนทั้งหมด
+</h3>
 
 <button
-  class="yellow"
-  onclick="loadAdminHistory()">
-โหลดประวัติทั้งหมด
+class="btn yellow"
+onclick="loadAdminHistory()">
+โหลดประวัติ
 </button>
 
-<div id="adminHistory"></div>
+<div id="allHistory"></div>
 
 </div>
 
@@ -331,604 +675,885 @@ hr{
 
 </div>
 
-
-<!-- ========================= -->
-<!-- JAVASCRIPT -->
-<!-- ========================= -->
 
 <script>
 
 let members = [];
 
 
-async function api(url, options = {}){
+function esc(s){
 
-  const res = await fetch(url, {
-    ...options,
-    headers:{
-      "Content-Type":"application/json",
-      ...(options.headers || {})
-    }
-  });
+return String(s ?? "")
+.replace(/[&<>"']/g,c=>({
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#39;"
+}[c]));
 
-  const data = await res.json();
-
-  if(!res.ok){
-    throw new Error(
-      data.error || "เกิดข้อผิดพลาด"
-    );
-  }
-
-  return data;
 }
 
 
-// =====================================
-// โหลดสมาชิก
-// =====================================
+async function api(url,opt={}){
+
+let r=await fetch(url,{
+headers:{
+"Content-Type":"application/json",
+...(opt.headers||{})
+},
+...opt
+});
+
+let d=await r.json().catch(()=>({}));
+
+if(!r.ok){
+throw Error(
+d.error || "เกิดข้อผิดพลาด"
+);
+}
+
+return d;
+}
+
+
+function fmtDate(v){
+
+try{
+
+return new Date(v)
+.toLocaleString("th-TH",{
+dateStyle:"short",
+timeStyle:"short"
+});
+
+}catch{
+
+return v || "";
+
+}
+
+}
+
+
+/* ==========================
+   HISTORY HTML
+========================== */
+
+function historyHTML(history){
+
+if(!Array.isArray(history) || !history.length){
+
+return `
+<div class="small">
+ยังไม่มีประวัติการเปลี่ยนคะแนน
+</div>
+`;
+
+}
+
+return history
+.slice(0,30)
+.map(v=>{
+
+let isAdd =
+v.type === "add";
+
+let amount =
+Number(v.amount || 0);
+
+let sign =
+isAdd ? "+" : "-";
+
+return `
+
+<div class="history-item">
+
+<div class="${isAdd ? "up" : "down"}">
+
+${isAdd ? "🔺" : "🔻"}
+
+${sign}${amount} คะแนน
+
+</div>
+
+<div class="reason">
+
+เหตุผล:
+${esc(v.reason || "ไม่ระบุเหตุผล")}
+
+</div>
+
+<div class="small">
+
+คะแนน:
+${Number(v.oldScore || 0)}
+→
+${Number(v.newScore || 0)}
+
+คะแนน
+
+</div>
+
+<div class="small">
+
+${fmtDate(v.date)}
+
+</div>
+
+</div>
+
+`;
+
+})
+.join("");
+
+}
+
+
+/* ==========================
+   LOAD MEMBERS
+========================== */
 
 async function loadMembers(){
 
-  try{
+try{
 
-    members =
-      await api("/api/members");
+members =
+await api("/api/members");
 
-    renderMembers();
+document.getElementById("count")
+.textContent =
+members.length;
 
-    renderMemberSelect();
+document.getElementById("total")
+.textContent =
+members.reduce(
+(s,x)=>
+s + Number(x.score || 0),
+0
+);
 
-  }catch(error){
+document.getElementById("top")
+.textContent =
+members[0]?.score || 0;
 
-    alert(error.message);
 
-  }
+document.getElementById("list")
+.innerHTML =
+
+members.length
+
+?
+
+members.map((x,i)=>`
+
+<div class="member">
+
+<div class="rank">
+${i+1}
+</div>
+
+<div>
+
+<div class="name">
+${esc(x.name)}
+</div>
+
+<div class="note">
+สมาชิก ICE CREAM GANG
+</div>
+
+</div>
+
+<div class="score">
+${Number(x.score || 0)} แต้ม
+</div>
+
+</div>
+
+`).join("")
+
+:
+
+`
+<div class="empty">
+ยังไม่มีสมาชิก
+</div>
+`;
+
+}catch(e){
+
+console.error(e);
+
+document.getElementById("list")
+.innerHTML = `
+<div class="empty">
+ไม่สามารถโหลดข้อมูลสมาชิกได้
+</div>
+`;
+
 }
-
-
-// =====================================
-// แสดงสมาชิก
-// =====================================
-
-function renderMembers(){
-
-  const box =
-    document.getElementById(
-      "memberList"
-    );
-
-  box.innerHTML = "";
-
-  members.forEach(member => {
-
-    const card =
-      document.createElement("div");
-
-    card.className = "card";
-
-    card.innerHTML = `
-
-      <div class="member-name">
-        ${escapeHTML(member.name)}
-      </div>
-
-      <div class="score">
-        ${member.score}
-      </div>
-
-      <div class="rank">
-        คะแนนความดี / 100
-      </div>
-
-      <br>
-
-      <button
-        class="yellow"
-        onclick="showHistory(${member.id})">
-        📜 ดูประวัติคะแนน
-      </button>
-
-      <div
-        id="history-${member.id}"
-        class="history">
-      </div>
-
-    `;
-
-    box.appendChild(card);
-
-  });
-
-}
-
-
-// =====================================
-// Select สมาชิก
-// =====================================
-
-function renderMemberSelect(){
-
-  const select =
-    document.getElementById(
-      "memberSelect"
-    );
-
-  select.innerHTML =
-    `<option value="">
-      -- เลือกสมาชิก --
-    </option>`;
-
-  members.forEach(member => {
-
-    const option =
-      document.createElement("option");
-
-    option.value =
-      member.id;
-
-    option.textContent =
-      `${member.name} (${member.score} คะแนน)`;
-
-    select.appendChild(option);
-
-  });
 
 }
 
 
-// =====================================
-// ดูประวัติสมาชิก
-// =====================================
+/* ==========================
+   SEARCH
+========================== */
 
-async function showHistory(memberId){
+async function search(){
 
-  const box =
-    document.getElementById(
-      `history-${memberId}`
-    );
+let q =
+document.getElementById("q")
+.value
+.trim()
+.toLowerCase();
 
-  box.innerHTML =
-    "<p>กำลังโหลด...</p>";
+let result =
+document.getElementById("result");
 
-  try{
+if(!q){
 
-    const history =
-      await api(
-        `/api/history/${memberId}`
-      );
+result.innerHTML="";
 
-    renderHistory(
-      history,
-      box
-    );
+return;
 
-  }catch(error){
+}
 
-    box.innerHTML =
-      `<p style="color:red">
-        ${escapeHTML(error.message)}
-      </p>`;
+let found =
+members.filter(x=>
+String(x.name)
+.toLowerCase()
+.includes(q)
+);
 
-  }
+
+if(!found.length){
+
+result.innerHTML=`
+<div class="empty">
+ไม่พบสมาชิก
+</div>
+`;
+
+return;
 
 }
 
 
-// =====================================
-// แสดงประวัติ
-// =====================================
+result.innerHTML=`
 
-function renderHistory(history, box){
+${found.map(x=>`
 
-  if(history.length === 0){
+<div class="card">
 
-    box.innerHTML =
-      `<p class="small">
-        ยังไม่มีประวัติคะแนน
-      </p>`;
+<div class="note">
+คะแนนของสมาชิก
+</div>
 
-    return;
+<div class="name">
+${esc(x.name)}
+</div>
 
-  }
+<div class="big">
 
-  box.innerHTML = "";
+${Number(x.score || 0)}
 
-  history.forEach(item => {
+<span style="font-size:16px;color:#fff">
+คะแนน
+</span>
 
-    const div =
-      document.createElement("div");
+</div>
 
-    const type =
-      item.type === "add"
-        ? "add"
-        : "deduct";
+<div class="history">
 
-    const sign =
-      type === "add"
-        ? "+"
-        : "-";
+<b>
+📜 ประวัติคะแนน
+</b>
 
-    const colorClass =
-      type === "add"
-        ? "add-text"
-        : "deduct-text";
+<div id="history-${x.id}">
+<div class="loading">
+กำลังโหลดประวัติ...
+</div>
+</div>
 
-    div.className =
-      `history-item ${type}`;
+</div>
 
-    div.innerHTML = `
+</div>
 
-      <div class="amount ${colorClass}">
-        ${sign}${item.amount} คะแนน
-      </div>
+`).join("")}
 
-      <div>
-        ${escapeHTML(item.reason)}
-      </div>
+`;
 
-      <div class="small">
-        คะแนนก่อนหน้า:
-        ${item.oldScore}
-        →
-        คะแนนใหม่:
-        ${item.newScore}
-      </div>
 
-      <div class="small">
-        ${formatDate(item.date)}
-      </div>
+for(const x of found){
 
-    `;
+try{
 
-    box.appendChild(div);
+let history =
+await api(
+`/api/history/${x.id}`
+);
 
-  });
+document.getElementById(
+`history-${x.id}`
+).innerHTML =
+historyHTML(history);
+
+}catch(e){
+
+document.getElementById(
+`history-${x.id}`
+).innerHTML = `
+<div class="small">
+โหลดประวัติไม่ได้
+</div>
+`;
+
+}
+
+}
 
 }
 
 
-// =====================================
-// หักคะแนน
-// =====================================
+/* ==========================
+   ADMIN
+========================== */
 
-async function deductScore(){
+function openAdmin(){
 
-  const memberId =
-    Number(
-      document.getElementById(
-        "memberSelect"
-      ).value
-    );
+document
+.getElementById("modal")
+.classList
+.add("show");
 
-  const amount =
-    Number(
-      document.getElementById(
-        "deductAmount"
-      ).value
-    );
-
-  const reason =
-    document.getElementById(
-      "deductReason"
-    ).value.trim();
-
-  if(!memberId){
-
-    alert("กรุณาเลือกสมาชิก");
-
-    return;
-
-  }
-
-  if(!amount || amount <= 0){
-
-    alert("กรุณาใส่จำนวนคะแนน");
-
-    return;
-
-  }
-
-  if(!reason){
-
-    alert("กรุณาใส่เหตุผลการหักคะแนน");
-
-    return;
-
-  }
-
-  try{
-
-    await api(
-      "/api/deduct",
-      {
-        method:"POST",
-
-        body:JSON.stringify({
-          memberId,
-          amount,
-          reason
-        })
-      }
-    );
-
-    alert("หักคะแนนเรียบร้อย");
-
-    document.getElementById(
-      "deductAmount"
-    ).value = "";
-
-    document.getElementById(
-      "deductReason"
-    ).value = "";
-
-    await loadMembers();
-
-    await showHistory(memberId);
-
-  }catch(error){
-
-    alert(error.message);
-
-  }
+checkAdmin();
 
 }
 
 
-// =====================================
-// เพิ่มคะแนน
-// =====================================
+function closeAdmin(){
 
-async function addScore(){
-
-  const memberId =
-    Number(
-      document.getElementById(
-        "memberSelect"
-      ).value
-    );
-
-  const amount =
-    Number(
-      document.getElementById(
-        "addAmount"
-      ).value
-    );
-
-  const reason =
-    document.getElementById(
-      "addReason"
-    ).value.trim()
-    || "เพิ่มคะแนน";
-
-  if(!memberId){
-
-    alert("กรุณาเลือกสมาชิก");
-
-    return;
-
-  }
-
-  if(!amount || amount <= 0){
-
-    alert("กรุณาใส่จำนวนคะแนน");
-
-    return;
-
-  }
-
-  try{
-
-    await api(
-      "/api/add",
-      {
-        method:"POST",
-
-        body:JSON.stringify({
-          memberId,
-          amount,
-          reason
-        })
-      }
-    );
-
-    alert("เพิ่มคะแนนเรียบร้อย");
-
-    document.getElementById(
-      "addAmount"
-    ).value = "";
-
-    document.getElementById(
-      "addReason"
-    ).value = "";
-
-    await loadMembers();
-
-  }catch(error){
-
-    alert(error.message);
-
-  }
+document
+.getElementById("modal")
+.classList
+.remove("show");
 
 }
 
 
-// =====================================
-// Admin History
-// =====================================
+async function checkAdmin(){
 
-async function loadAdminHistory(){
+try{
 
-  const box =
-    document.getElementById(
-      "adminHistory"
-    );
+let x =
+await api("/api/me");
 
-  box.innerHTML =
-    "<p>กำลังโหลด...</p>";
+document.getElementById("login")
+.style.display =
+x.admin
+? "none"
+: "block";
 
-  try{
+document.getElementById("admin")
+.style.display =
+x.admin
+? "block"
+: "none";
 
-    const history =
-      await api(
-        "/api/history"
-      );
+if(x.admin){
 
-    renderHistory(
-      history,
-      box
-    );
+await loadMembers();
 
-  }catch(error){
+renderAdmin();
 
-    box.innerHTML =
-      `<p style="color:red">
-        ${escapeHTML(error.message)}
-      </p>`;
+}
 
-  }
+}catch(e){
+
+console.error(e);
+
+}
 
 }
 
 
-// =====================================
-// Login
-// =====================================
+/* ==========================
+   LOGIN
+========================== */
 
 async function login(){
 
-  const password =
-    document.getElementById(
-      "password"
-    ).value;
+try{
 
-  try{
+await api(
+"/api/login",
+{
+method:"POST",
+body:JSON.stringify({
+password:
+document.getElementById("pw")
+.value
+})
+}
+);
 
-    await api(
-      "/api/login",
-      {
-        method:"POST",
+document.getElementById("pw")
+.value="";
 
-        body:JSON.stringify({
-          password
-        })
-      }
-    );
+await checkAdmin();
 
-    document.getElementById(
-      "loginBox"
-    ).style.display = "none";
+}catch(e){
 
-    document.getElementById(
-      "adminPanel"
-    ).style.display = "block";
+alert(e.message);
 
-    document.getElementById(
-      "loginError"
-    ).textContent = "";
-
-    await loadMembers();
-
-  }catch(error){
-
-    document.getElementById(
-      "loginError"
-    ).style.color = "red";
-
-    document.getElementById(
-      "loginError"
-    ).textContent =
-      error.message;
-
-  }
+}
 
 }
 
 
-// =====================================
-// Logout
-// =====================================
+/* ==========================
+   LOGOUT
+========================== */
 
 async function logout(){
 
-  await api(
-    "/api/logout",
-    {
-      method:"POST"
-    }
-  );
+await api(
+"/api/logout",
+{
+method:"POST"
+}
+);
 
-  location.reload();
+await checkAdmin();
 
 }
 
 
-// =====================================
-// วันที่
-// =====================================
+/* ==========================
+   ADD MEMBER
+========================== */
 
-function formatDate(date){
+async function add(){
 
-  return new Date(date)
-    .toLocaleString("th-TH", {
-      dateStyle:"medium",
-      timeStyle:"short"
-    });
+let name =
+document.getElementById("newName")
+.value
+.trim();
 
-}
+let score =
+Number(
+document.getElementById("newScore")
+.value
+);
 
 
-// =====================================
-// ป้องกัน HTML
-// =====================================
+if(!name){
 
-function escapeHTML(text){
-
-  return String(text)
-    .replaceAll("&","&amp;")
-    .replaceAll("<","&lt;")
-    .replaceAll(">","&gt;")
-    .replaceAll('"',"&quot;")
-    .replaceAll("'","&#039;");
+return alert(
+"กรุณาใส่ชื่อสมาชิก"
+);
 
 }
 
 
-// =====================================
-// เริ่มต้นระบบ
-// =====================================
+try{
 
-async function start(){
+await api(
+"/api/members",
+{
+method:"POST",
 
-  await loadMembers();
+body:JSON.stringify({
+name,
+score
+})
+}
+);
 
-  try{
+document.getElementById(
+"newName"
+).value="";
 
-    const me =
-      await api("/api/me");
+document.getElementById(
+"newScore"
+).value=0;
 
-    if(me.admin){
+await loadMembers();
 
-      document.getElementById(
-        "loginBox"
-      ).style.display = "none";
+renderAdmin();
 
-      document.getElementById(
-        "adminPanel"
-      ).style.display = "block";
+alert("เพิ่มสมาชิกเรียบร้อย");
 
-    }
+}catch(e){
 
-  }catch(error){
-
-    console.log(error);
-
-  }
+alert(e.message);
 
 }
 
-start();
+}
+
+
+/* ==========================
+   ADMIN LIST
+========================== */
+
+function renderAdmin(){
+
+let box =
+document.getElementById(
+"adminList"
+);
+
+if(!members.length){
+
+box.innerHTML=`
+<div class="empty">
+ยังไม่มีสมาชิก
+</div>
+`;
+
+return;
+
+}
+
+
+box.innerHTML =
+members.map(x=>`
+
+<div class="adminrow">
+
+<input
+id="n${x.id}"
+value="${esc(x.name)}"
+>
+
+<input
+id="s${x.id}"
+type="number"
+min="0"
+max="100"
+value="${Number(x.score || 0)}"
+>
+
+<div class="reasonbox">
+
+<label>
+เหตุผลการเปลี่ยนคะแนน
+</label>
+
+<input
+id="r${x.id}"
+placeholder="เช่น มาสาย / ช่วยงานแก๊ง / ไม่ทำตามกฎ"
+>
+
+</div>
+
+<div>
+
+<button
+class="btn yellow"
+onclick="saveM(${x.id})">
+บันทึก
+</button>
+
+<button
+class="btn danger"
+onclick="delM(${x.id})">
+ลบ
+</button>
+
+</div>
+
+</div>
+
+`).join("");
+
+}
+
+
+/* ==========================
+   SAVE SCORE
+========================== */
+
+async function saveM(id){
+
+let old =
+members.find(x=>
+Number(x.id) === Number(id)
+);
+
+if(!old)return;
+
+
+let next =
+Number(
+document.getElementById(
+"s"+id
+).value
+);
+
+let reason =
+document.getElementById(
+"r"+id
+).value
+.trim();
+
+
+if(
+!Number.isFinite(next) ||
+next < 0 ||
+next > 100
+){
+
+return alert(
+"คะแนนต้องอยู่ระหว่าง 0-100"
+);
+
+}
+
+
+if(
+next !== Number(old.score || 0) &&
+!reason
+){
+
+return alert(
+"กรุณาใส่เหตุผลการเปลี่ยนคะแนน"
+);
+
+}
+
+
+try{
+
+/*
+ใช้ PATCH เดิม
+แต่ server.js ที่ให้ไปก่อนหน้านี้
+จะบันทึกประวัติเมื่อมีการเปลี่ยนคะแนน
+*/
+
+await api(
+"/api/members/"+id,
+{
+method:"PATCH",
+
+body:JSON.stringify({
+name:
+document.getElementById(
+"n"+id
+).value,
+
+score:next,
+
+reason:reason
+})
+}
+);
+
+await loadMembers();
+
+renderAdmin();
+
+alert(
+"บันทึกคะแนนและเหตุผลแล้ว"
+);
+
+}catch(e){
+
+alert(e.message);
+
+}
+
+}
+
+
+/* ==========================
+   DELETE
+========================== */
+
+async function delM(id){
+
+if(!confirm(
+"ลบสมาชิกนี้ใช่ไหม?"
+))return;
+
+
+try{
+
+await api(
+"/api/members/"+id,
+{
+method:"DELETE"
+}
+);
+
+await loadMembers();
+
+renderAdmin();
+
+}catch(e){
+
+alert(e.message);
+
+}
+
+}
+
+
+/* ==========================
+   ADMIN HISTORY
+========================== */
+
+async function loadAdminHistory(){
+
+let box =
+document.getElementById(
+"allHistory"
+);
+
+box.innerHTML = `
+<div class="loading">
+กำลังโหลดประวัติ...
+</div>
+`;
+
+try{
+
+let history =
+await api("/api/history");
+
+if(!history.length){
+
+box.innerHTML=`
+<div class="empty">
+ยังไม่มีประวัติ
+</div>
+`;
+
+return;
+
+}
+
+
+box.innerHTML =
+history
+.slice(0,100)
+.map(v=>{
+
+let isAdd =
+v.type === "add";
+
+return `
+
+<div class="history-item">
+
+<div class="${isAdd ? "up" : "down"}">
+
+${isAdd ? "🔺" : "🔻"}
+
+${isAdd ? "+" : "-"}
+${Number(v.amount || 0)}
+คะแนน
+
+</div>
+
+<div class="reason">
+
+👤 ${esc(v.memberName)}
+
+</div>
+
+<div class="reason">
+
+เหตุผล:
+${esc(v.reason || "ไม่ระบุเหตุผล")}
+
+</div>
+
+<div class="small">
+
+${Number(v.oldScore || 0)}
+→
+${Number(v.newScore || 0)}
+คะแนน
+
+&nbsp; • &nbsp;
+
+${fmtDate(v.date)}
+
+</div>
+
+</div>
+
+`;
+
+})
+.join("");
+
+}catch(e){
+
+box.innerHTML=`
+<div class="empty">
+${esc(e.message)}
+</div>
+`;
+
+}
+
+}
+
+
+/* ==========================
+   CHANGE PASSWORD
+========================== */
+
+async function changePw(){
+
+let p =
+prompt(
+"รหัสใหม่อย่างน้อย 6 ตัว"
+);
+
+if(!p)return;
+
+
+try{
+
+await api(
+"/api/admin/password",
+{
+method:"POST",
+
+body:JSON.stringify({
+password:p
+})
+}
+);
+
+alert(
+"เปลี่ยนรหัสแล้ว"
+);
+
+}catch(e){
+
+alert(e.message);
+
+}
+
+}
+
+
+/* ==========================
+   START
+========================== */
+
+loadMembers();
 
 </script>
 
 </body>
 </html>
+```
