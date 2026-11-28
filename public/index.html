@@ -46,15 +46,17 @@
     .big { font-size:42px; color:var(--y); font-weight:800; }
     .modal { position:fixed; inset:0; background:#000c; display:none; align-items:center; justify-content:center; padding:20px; z-index:99; }
     .modal.show { display:flex; }
-    .panel { width:min(760px,100%); max-height:90vh; overflow:auto; background:#100d12; border:1px solid var(--p); border-radius:20px; padding:23px; }
+    .panel { width:min(860px,100%); max-height:90vh; overflow:auto; background:#100d12; border:1px solid var(--p); border-radius:20px; padding:23px; }
     .close { float:right; background:none; border:0; color:#aaa; font-size:25px; cursor:pointer; }
-    .adminrow { display:grid; grid-template-columns:1fr 110px auto; gap:9px; align-items:center; background:#171218; border:1px solid #302431; padding:10px; border-radius:12px; margin:8px 0; }
-    .adminrow input { background:#09070a; border:1px solid #3d2e3a; color:#fff; border-radius:8px; padding:8px; width:100%; }
+
+    .adminrow { display:grid; grid-template-columns:1.2fr 95px 1.6fr auto; gap:8px; align-items:center; background:#171218; border:1px solid #302431; padding:10px; border-radius:12px; margin:8px 0; }
+    .adminrow input { background:#09070a; border:1px solid #3d2e3a; color:#fff; border-radius:8px; padding:9px; width:100%; font:14px Prompt; }
+    .adminrow input.reason-box { border-color:#5e3552; }
+    .adminrow input.reason-box:focus { outline:none; border-color:var(--p); }
     .danger { background:#3b131e; color:#ff8ea0; border:1px solid #6c2637; }
     .footer { text-align:center; color:#6d646e; font:12px Prompt; padding:40px; }
     .empty { text-align:center; padding:25px; color:#9d939e; border:1px dashed #443344; border-radius:15px; }
 
-    /* สไตล์ส่วนประวัติย้อนหลัง */
     .filter-bar { display:flex; gap:8px; margin:12px 0; flex-wrap:wrap; }
     .log-item { display:flex; justify-content:space-between; align-items:center; gap:12px; background:#120f14; border:1px solid #2f2430; border-left:4px solid var(--p); border-radius:12px; padding:13px 16px; margin:8px 0; }
     .log-item.plus { border-left-color:#00e676; }
@@ -121,7 +123,6 @@
       <div id="list"></div>
     </section>
 
-    <!-- ส่วนแสดงประวัติย้อนหลังและเหตุผลการหัก/เพิ่มคะแนน -->
     <section class="section">
       <div class="title">
         <h3>📋 ประวัติการหัก / เพิ่มคะแนนย้อนหลัง</h3>
@@ -141,7 +142,6 @@
     <div class="footer">ICE CREAM GANG • ข้อมูลเก็บบนเซิร์ฟเวอร์</div>
   </div>
 
-  <!-- หน้าต่าง Admin -->
   <div id="modal" class="modal">
     <div class="panel">
       <button class="close" onclick="closeAdmin()">×</button>
@@ -162,7 +162,7 @@
           <button class="btn ghost" onclick="changePw()">เปลี่ยนรหัสแอดมิน</button>
           <button class="btn ghost" onclick="logout()">ออกจากแอดมิน</button>
         </div>
-        <div class="note" style="margin-bottom:8px">* แก้ไขตัวเลขคะแนนแล้วกด "บันทึก" ระบบจะเด้งถามเหตุผลให้อัตโนมัติ</div>
+        <div class="note" style="margin-bottom:8px">* ปรับตัวเลขคะแนน และพิมพ์ <b>เหตุผลการหัก/เพิ่มคะแนน</b> ในช่องด้านหลังก่อนกด "บันทึก"</div>
         <div id="adminList"></div>
       </div>
     </div>
@@ -289,8 +289,9 @@
     function renderAdmin() {
       document.getElementById('adminList').innerHTML = members.map(x => `
         <div class="adminrow">
-          <input id="n${x.id}" value="${esc(x.name)}">
-          <input id="s${x.id}" type="number" value="${x.score}">
+          <input id="n${x.id}" value="${esc(x.name)}" placeholder="ชื่อสมาชิก">
+          <input id="s${x.id}" type="number" value="${x.score}" placeholder="คะแนน">
+          <input id="r${x.id}" class="reason-box" placeholder="พิมพ์เหตุผลก่อนหัก/เพิ่มคะแนน...">
           <div>
             <button class="btn yellow" onclick="saveM(${x.id})">บันทึก</button>
             <button class="btn danger" onclick="delM(${x.id})">ลบ</button>
@@ -304,14 +305,13 @@
         const oldMember = members.find(m => m.id === id);
         const newName = document.getElementById('n' + id).value;
         const newScore = Number(document.getElementById('s' + id).value);
-        let reason = '';
+        const reasonInput = document.getElementById('r' + id);
+        const reason = reasonInput.value.trim();
 
-        if (oldMember && newScore !== Number(oldMember.score)) {
-          const diff = newScore - Number(oldMember.score);
-          const actionText = diff < 0 ? `หักคะแนน (${diff} แต้ม)` : `เพิ่มคะแนน (+${diff} แต้ม)`;
-          const inputReason = prompt(`ระบุเหตุผลการ${actionText} ของ "${oldMember.name}":`);
-          if (inputReason === null) return;
-          reason = inputReason;
+        if (oldMember && newScore < Number(oldMember.score) && !reason) {
+          alert(`กรุณาพิมพ์เหตุผลการหักคะแนนของ "${oldMember.name}" ในช่องเหตุผลก่อนกดบันทึก!`);
+          reasonInput.focus();
+          return;
         }
 
         await api('/api/members/' + id, {
