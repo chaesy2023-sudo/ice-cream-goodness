@@ -24,7 +24,8 @@
     .logo { width:100%; filter:drop-shadow(0 0 30px #ff159355); }
     .box { background:#120f14; border:1px solid #3b2938; border-radius:20px; padding:20px; }
     .row { display:flex; gap:9px; }
-    .input { flex:1; background:#08070a; border:1px solid #473543; color:#fff; border-radius:11px; padding:12px; font:15px Prompt; }
+    .input, .select { background:#08070a; border:1px solid #473543; color:#fff; border-radius:11px; padding:11px 12px; font:14px Prompt; }
+    .input { flex:1; }
     .btn { border:0; border-radius:11px; padding:11px 17px; font:700 15px Kanit; cursor:pointer; }
     .pink { background:var(--p); color:#fff; }
     .yellow { background:var(--y); color:#111; }
@@ -34,7 +35,7 @@
     .stat b { display:block; color:var(--y); font-size:30px; }
     .stat span { color:#aaa; font:12px Prompt; }
     .section { margin:32px 0; }
-    .title { display:flex; justify-content:space-between; align-items:center; }
+    .title { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
     .member { display:grid; grid-template-columns:48px 1fr auto; gap:13px; align-items:center; background:#120f14; border:1px solid #2f2430; border-radius:15px; padding:13px 16px; margin:9px 0; }
     .rank { width:38px; height:38px; border-radius:50%; display:grid; place-items:center; background:#241d26; font-weight:800; }
     .member:nth-child(1) .rank { background:var(--y); color:#111; }
@@ -53,14 +54,17 @@
     .footer { text-align:center; color:#6d646e; font:12px Prompt; padding:40px; }
     .empty { text-align:center; padding:25px; color:#9d939e; border:1px dashed #443344; border-radius:15px; }
 
-    /* สไตล์ส่วนประวัติการหัก/เพิ่มคะแนน */
-    .log-item { display:flex; justify-content:space-between; align-items:center; gap:12px; background:#120f14; border:1px solid #2f2430; border-left:4px solid var(--p); border-radius:12px; padding:12px 16px; margin:8px 0; }
+    /* สไตล์ส่วนประวัติย้อนหลัง */
+    .filter-bar { display:flex; gap:8px; margin:12px 0; flex-wrap:wrap; }
+    .log-item { display:flex; justify-content:space-between; align-items:center; gap:12px; background:#120f14; border:1px solid #2f2430; border-left:4px solid var(--p); border-radius:12px; padding:13px 16px; margin:8px 0; }
     .log-item.plus { border-left-color:#00e676; }
     .log-item.minus { border-left-color:#ff3d71; }
-    .log-diff { font-weight:800; font-size:18px; white-space:nowrap; }
+    .log-right { text-align:right; }
+    .log-diff { font-weight:800; font-size:19px; white-space:nowrap; }
     .log-diff.plus { color:#00e676; }
     .log-diff.minus { color:#ff3d71; }
-    .log-reason { color:#eee; font:14px Prompt; margin-top:2px; }
+    .log-reason { color:#eee; font:14px Prompt; margin-top:3px; }
+    .del-log { background:none; border:1px solid #552532; color:#ff8ea0; border-radius:6px; padding:3px 8px; font:11px Prompt; cursor:pointer; margin-top:4px; }
 
     @media(max-width:760px) {
       .hero { grid-template-columns:1fr; }
@@ -70,6 +74,7 @@
       .adminrow { grid-template-columns:1fr; }
       .member { grid-template-columns:40px 1fr auto; }
       .log-item { flex-direction:column; align-items:flex-start; }
+      .log-right { text-align:left; }
     }
   </style>
 </head>
@@ -89,11 +94,11 @@
     <section class="hero">
       <div>
         <h2>คะแนนความดี<br><span>ICE CREAM</span></h2>
-        <p>สมาชิกไม่ต้องสมัครและไม่ต้องล็อกอิน แค่ค้นหาชื่อก็เช็กคะแนนและประวัติการหักคะแนนได้จากลิงก์เดียวกันทุกเครื่อง</p>
+        <p>สมาชิกไม่ต้องสมัครและไม่ต้องล็อกอิน แค่ค้นหาชื่อก็เช็กคะแนนและประวัติย้อนหลังได้จากลิงก์เดียวกันทุกเครื่อง</p>
         <div class="box">
           <b>🔎 เช็กคะแนนของฉัน</b>
           <div class="row" style="margin-top:12px">
-            <input id="q" class="input" placeholder="พิมพ์ชื่อสมาชิก...">
+            <input id="q" class="input" placeholder="พิมพ์ชื่อสมาชิก..." oninput="search()">
             <button class="btn pink" onclick="search()">ค้นหา</button>
           </div>
           <div id="result" class="result"></div>
@@ -116,10 +121,19 @@
       <div id="list"></div>
     </section>
 
-    <!-- ส่วนแสดงประวัติและเหตุผลการหัก/เพิ่มคะแนน -->
+    <!-- ส่วนแสดงประวัติย้อนหลังและเหตุผลการหัก/เพิ่มคะแนน -->
     <section class="section">
       <div class="title">
-        <h3>📋 ประวัติการหัก / เพิ่มคะแนนล่าสุด</h3>
+        <h3>📋 ประวัติการหัก / เพิ่มคะแนนย้อนหลัง</h3>
+        <span class="note" id="logCount">ทั้งหมด 0 รายการ</span>
+      </div>
+      <div class="filter-bar">
+        <input id="logSearch" class="input" placeholder="ค้นหาชื่อหรือเหตุผลในประวัติ..." oninput="renderLogs()">
+        <select id="logType" class="select" onchange="renderLogs()">
+          <option value="all">ทั้งหมด (หัก + เพิ่ม)</option>
+          <option value="minus">เฉพาะถูกหักคะแนน (-)</option>
+          <option value="plus">เฉพาะได้คะแนนเพิ่ม (+)</option>
+        </select>
       </div>
       <div id="logsList"></div>
     </section>
@@ -148,7 +162,7 @@
           <button class="btn ghost" onclick="changePw()">เปลี่ยนรหัสแอดมิน</button>
           <button class="btn ghost" onclick="logout()">ออกจากแอดมิน</button>
         </div>
-        <div class="note" style="margin-bottom:8px">* เมื่อแก้ไขตัวเลขคะแนนแล้วกด "บันทึก" ระบบจะถามเหตุผลให้อัตโนมัติ</div>
+        <div class="note" style="margin-bottom:8px">* แก้ไขตัวเลขคะแนนแล้วกด "บันทึก" ระบบจะเด้งถามเหตุผลให้อัตโนมัติ</div>
         <div id="adminList"></div>
       </div>
     </div>
@@ -157,6 +171,7 @@
   <script>
     let members = [];
     let logs = [];
+    let isAdmin = false;
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
     async function api(url, opt) {
@@ -178,24 +193,47 @@
 
     async function loadLogs() {
       logs = await api('/api/logs');
-      document.getElementById('logsList').innerHTML = logs.length
-        ? logs.map(l => {
+      renderLogs();
+    }
+
+    function renderLogs() {
+      const kw = document.getElementById('logSearch').value.trim().toLowerCase();
+      const type = document.getElementById('logType').value;
+
+      const filtered = logs.filter(l => {
+        const matchType = type === 'all' || (type === 'minus' && l.diff < 0) || (type === 'plus' && l.diff > 0);
+        const matchKw = !kw || l.memberName.toLowerCase().includes(kw) || l.reason.toLowerCase().includes(kw);
+        return matchType && matchKw;
+      });
+
+      document.getElementById('logCount').textContent = `แสดง ${filtered.length} จาก ${logs.length} รายการ`;
+      document.getElementById('logsList').innerHTML = filtered.length
+        ? filtered.map(l => {
             const isMinus = l.diff < 0;
             const sign = l.diff > 0 ? '+' : '';
+            const scoreTrail = (l.oldScore !== undefined && l.newScore !== undefined)
+              ? `<div class="note">(${l.oldScore} → ${l.newScore} แต้ม)</div>` : '';
+            const delBtn = isAdmin ? `<button class="del-log" onclick="delLog(${l.id})">ลบประวัติ</button>` : '';
             return `
               <div class="log-item ${isMinus ? 'minus' : 'plus'}">
                 <div>
                   <div class="name" style="font-size:16px">${esc(l.memberName)} <span class="note">• ${esc(l.time)}</span></div>
                   <div class="log-reason">เหตุผล: <b>${esc(l.reason)}</b></div>
                 </div>
-                <div class="log-diff ${isMinus ? 'minus' : 'plus'}">${sign}${l.diff} แต้ม</div>
+                <div class="log-right">
+                  <div class="log-diff ${isMinus ? 'minus' : 'plus'}">${sign}${l.diff} แต้ม</div>
+                  ${scoreTrail}
+                  ${delBtn}
+                </div>
               </div>
             `;
           }).join('')
-        : '<div class="empty">ยังไม่มีประวัติการหักหรือเพิ่มคะแนน</div>';
+        : '<div class="empty">ไม่พบประวัติรายการ</div>';
     }
 
     async function refreshAll() {
+      let me = await api('/api/me').catch(() => ({ admin: false }));
+      isAdmin = !!me.admin;
       await Promise.all([loadMembers(), loadLogs()]);
     }
 
@@ -203,14 +241,13 @@
       let q = document.getElementById('q').value.trim().toLowerCase();
       let m = members.filter(x => x.name.toLowerCase().includes(q));
       document.getElementById('result').innerHTML = !q ? '' : m.length ? m.map(x => {
-        // ดึงประวัติเฉพาะของคนนี้มาโชว์ในการ์ดค้นหาด้วย
-        let myLogs = logs.filter(l => l.memberId === x.id || l.memberName === x.name).slice(0, 3);
+        let myLogs = logs.filter(l => l.memberId === x.id || l.memberName === x.name);
         let logHtml = myLogs.length
-          ? `<div style="margin-top:10px;border-top:1px solid #3b2938;padding-top:8px">
-              <div class="note" style="margin-bottom:4px">ประวัติล่าสุด:</div>
-              ${myLogs.map(l => `<div style="font:13px Prompt;color:${l.diff < 0 ? '#ff8ea0' : '#69f0ae'}">${l.diff > 0 ? '+' : ''}${l.diff} แต้ม (${esc(l.reason)})</div>`).join('')}
+          ? `<div style="margin-top:10px;border-top:1px solid #3b2938;padding-top:8px;max-height:160px;overflow:auto">
+              <div class="note" style="margin-bottom:4px">ประวัติย้อนหลังทั้งหมด (${myLogs.length} รายการ):</div>
+              ${myLogs.map(l => `<div style="font:13px Prompt;margin:4px 0;color:${l.diff < 0 ? '#ff8ea0' : '#69f0ae'}">${l.diff > 0 ? '+' : ''}${l.diff} แต้ม — ${esc(l.reason)} <span class="note">[${esc(l.time)}]</span></div>`).join('')}
             </div>`
-          : '';
+          : '<div class="note" style="margin-top:8px">ยังไม่มีประวัติการหัก/เพิ่มคะแนน</div>';
         return `<div class="card"><div class="note">คะแนนของสมาชิก</div><div class="name">${esc(x.name)}</div><div class="big">${Number(x.score || 0)} <span style="font-size:16px;color:#fff">คะแนน</span></div>${logHtml}</div>`;
       }).join('') : '<div class="empty">ไม่พบสมาชิก</div>';
     }
@@ -220,9 +257,11 @@
 
     async function checkAdmin() {
       let x = await api('/api/me');
-      document.getElementById('login').style.display = x.admin ? 'none' : 'block';
-      document.getElementById('admin').style.display = x.admin ? 'block' : 'none';
-      if (x.admin) renderAdmin();
+      isAdmin = !!x.admin;
+      document.getElementById('login').style.display = isAdmin ? 'none' : 'block';
+      document.getElementById('admin').style.display = isAdmin ? 'block' : 'none';
+      if (isAdmin) renderAdmin();
+      renderLogs();
     }
 
     async function login() {
@@ -267,12 +306,11 @@
         const newScore = Number(document.getElementById('s' + id).value);
         let reason = '';
 
-        // เช็คว่าคะแนนมีการเปลี่ยนแปลงหรือไม่
         if (oldMember && newScore !== Number(oldMember.score)) {
           const diff = newScore - Number(oldMember.score);
           const actionText = diff < 0 ? `หักคะแนน (${diff} แต้ม)` : `เพิ่มคะแนน (+${diff} แต้ม)`;
           const inputReason = prompt(`ระบุเหตุผลการ${actionText} ของ "${oldMember.name}":`);
-          if (inputReason === null) return; // กด Cancel ยกเลิกการบันทึก
+          if (inputReason === null) return;
           reason = inputReason;
         }
 
@@ -291,6 +329,14 @@
         await api('/api/members/' + id, { method: 'DELETE' });
         await refreshAll();
         renderAdmin();
+      } catch (e) { alert(e.message); }
+    }
+
+    async function delLog(id) {
+      if (!confirm('ลบรายการประวัตินี้ออกจากระบบใช่ไหม?')) return;
+      try {
+        await api('/api/logs/' + id, { method: 'DELETE' });
+        await refreshAll();
       } catch (e) { alert(e.message); }
     }
 
