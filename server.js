@@ -7,7 +7,7 @@ const PORT = process.env.PORT || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 const DATA = path.join(__dirname, 'data', 'members.json');
 const PINFILE = path.join(__dirname, 'data', 'admin.json');
-const LOGS = path.join(__dirname, 'data', 'logs.json'); // ไฟล์เก็บประวัติและเหตุผล
+const LOGS = path.join(__dirname, 'data', 'logs.json');
 
 if (!fs.existsSync(path.dirname(DATA))) fs.mkdirSync(path.dirname(DATA), { recursive: true });
 if (!fs.existsSync(DATA)) fs.writeFileSync(DATA, JSON.stringify([
@@ -44,16 +44,23 @@ function serve(req, res) {
 const server = http.createServer(async (req, res) => {
   let u = new URL(req.url, 'http://x');
   try {
-    // ดึงรายชื่อสมาชิก
     if (req.method === 'GET' && u.pathname === '/api/members') {
       let m = read(DATA).sort((a, b) => b.score - a.score);
       return json(res, 200, m);
     }
 
-    // [ใหม่] ดึงประวัติการหัก/เพิ่มคะแนน (เรียงจากล่าสุดไปเก่าสุด 50 รายการ)
+    // ดึงประวัติย้อนหลังทั้งหมด (เรียงจากใหม่ไปเก่า)
     if (req.method === 'GET' && u.pathname === '/api/logs') {
-      let l = read(LOGS).sort((a, b) => b.id - a.id).slice(0, 50);
+      let l = read(LOGS).sort((a, b) => b.id - a.id);
       return json(res, 200, l);
+    }
+
+    // [ใหม่] แอดมินลบรายการประวัติที่บันทึกผิดได้
+    if (req.method === 'DELETE' && u.pathname.startsWith('/api/logs/')) {
+      if (!admin(req)) return json(res, 401, { error: 'ต้องเป็นแอดมิน' });
+      let id = Number(u.pathname.split('/').pop());
+      write(LOGS, read(LOGS).filter(x => x.id !== id));
+      return json(res, 200, { ok: true });
     }
 
     if (req.method === 'POST' && u.pathname === '/api/login') {
@@ -87,18 +94,16 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true });
     }
 
-    // [อัปเดต] แก้ไขคะแนน/ชื่อ พร้อมบันทึกเหตุผลลง logs.json
     if (req.method === 'PATCH' && u.pathname.startsWith('/api/members/')) {
       if (!admin(req)) return json(res, 401, { error: 'ต้องเป็นแอดมิน' });
       let id = Number(u.pathname.split('/').pop()), b = await body(req), m = read(DATA), x = m.find(a => a.id === id);
       if (!x) return json(res, 404, { error: 'ไม่พบสมาชิก' });
 
       if (b.score !== undefined) {
-        let oldScore = x.score;
+        let oldScore = Number(x.score);
         let newScore = Number(b.score);
         let diff = newScore - oldScore;
 
-        // ถ้าคะแนนมีการเปลี่ยนแปลง ให้บันทึกประวัติ
         if (diff !== 0) {
           let logs = read(LOGS);
           let reason = String(b.reason || '').trim() || (diff < 0 ? 'ถูกหักคะแนน (ไม่ระบุเหตุผล)' : 'ได้รับคะแนนเพิ่ม');
@@ -106,8 +111,9 @@ const server = http.createServer(async (req, res) => {
             id: Date.now(),
             memberId: x.id,
             memberName: x.name,
-            diff: diff,
+            oldScore: oldScore,
             newScore: newScore,
+            diff: diff,
             reason: reason,
             time: new Date().toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' })
           });
